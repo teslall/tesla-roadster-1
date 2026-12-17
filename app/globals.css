@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+:root {
+  --background: #000000;
+  --foreground: #ffffff;
+  --muted: #8c8c8c;
+  --muted-foreground: #4d4d4d;
+  --accent: #c6c6c6;
+  --accent-foreground: #ffffff;
+  --border: #1a1a1a;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  margin: 0;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+.content-section {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(5rem, 9vw, 8.5rem);
+  scroll-margin-top: 5rem;
+}
+
+.hero-wordmark {
+  display: block;
+  width: min(94vw, 760px);
+  height: auto;
+  margin-inline: auto;
+  filter: drop-shadow(0 10px 24px rgb(0 0 0 / 55%));
+}
+
+.hero-background {
+  top: 5% !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: 50% !important;
+  width: min(94vw, 1500px) !important;
+  height: 76% !important;
+  object-fit: contain;
+  object-position: center;
+  transform: translateX(-50%);
+}
+
+.hero-content {
+  top: 75%;
+}
+
+.hero-vignette {
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 48%) 0%, transparent 25%, rgb(0 0 0 / 8%) 48%, #000 96%),
+    radial-gradient(ellipse at center, transparent 30%, rgb(0 0 0 / 42%) 100%);
+}
+
+.cta-button {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(255 255 255 / 62%);
+  border-radius: 2px;
+  padding: 0.9rem 2rem;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.cta-button:hover {
+  border-color: #fff;
+  background: rgb(255 255 255 / 12%);
+}
+
+.cta-button-primary {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+
+.cta-button-primary:hover {
+  background: #dedede;
+}
+
+.section-eyebrow {
+  margin-bottom: 1rem;
+  color: #a9a9a9;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.section-title {
+  color: #fff;
+  font-size: clamp(2rem, 4.4vw, 4rem);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.section-copy {
+  color: rgb(255 255 255 / 66%);
+  font-size: clamp(0.98rem, 1.3vw, 1.125rem);
+  line-height: 1.75;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-background {
+    top: 0 !important;
+    width: 100% !important;
+    height: 54% !important;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .hero-vignette {
+    background:
+      linear-gradient(180deg, rgb(0 0 0 / 18%) 0%, transparent 24%, rgb(0 0 0 / 15%) 42%, #000 62%, #000 100%),
+      radial-gradient(ellipse at center, transparent 30%, rgb(0 0 0 / 38%) 100%);
+  }
+
+  .hero-content {
+    top: 65%;
+  }
+
+  .hero-wordmark {
+    width: min(96vw, 620px);
+  }
+
+  .cta-button {
+    width: 100%;
+    padding-inline: 1.25rem;
+  }
+}
+
+@media (max-height: 560px) {
+  .hero-section {
+    min-height: 40rem;
+  }
+}

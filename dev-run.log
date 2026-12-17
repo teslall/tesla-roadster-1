@@ -1,0 +1,22 @@
+
+> tesla-roadster-app@0.1.0 dev
+> next dev --webpack
+
+▲ Next.js 16.4.6 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://172.25.80.1:3000
+✓ Ready in 12.0s
+⚠ Attempted to load @next/swc-win32-x64-msvc, but an error occurred: \\?\C:\Users\ugo.dev pc\Desktop\tesla-roadster-app\node_modules\@next\swc-win32-x64-msvc\next-swc.win32-x64-msvc.node is not a valid Win32 application.
+\\?\C:\Users\ugo.dev pc\Desktop\tesla-roadster-app\node_modules\@next\swc-win32-x64-msvc\next-swc.win32-x64-msvc.node
+✓ Running next.config.ts took 2.5s
+  Skipping creating a lockfile at C:\Users\ugo.dev pc\Desktop\tesla-roadster-app\.next\dev\lock because we're using WASM bindings
+- Cache Components enabled
+- Partial Prefetching enabled
+
+○ Compiling /page ...
+ GET / 200 in 23.1s (next.js: 9.6s, application-code: 13.5s)
+ GET / 200 in 394ms (next.js: 13ms, application-code: 381ms)
+ GET / 200 in 445ms (next.js: 7ms, application-code: 439ms)
+ GET / 200 in 328ms (next.js: 8ms, application-code: 321ms)
+ GET / 200 in 237ms (next.js: 30ms, application-code: 207ms)
+ GET / 200 in 62ms (next.js: 4ms, application-code: 58ms)

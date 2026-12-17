@@ -1,0 +1,28 @@
+⚠ Attempted to load @next/swc-win32-x64-msvc, but an error occurred: \\?\C:\Users\ugo.dev pc\Desktop\tesla-roadster-app\node_modules\@next\swc-win32-x64-msvc\next-swc.win32-x64-msvc.node is not a valid Win32 application.
+\\?\C:\Users\ugo.dev pc\Desktop\tesla-roadster-app\node_modules\@next\swc-win32-x64-msvc\next-swc.win32-x64-msvc.node
+⨯ ./lib/assets.ts
+Module parse failed: Identifier 'getAsset' has already been declared (136:13)
+| export const getAsset = (key)=>ROADSTER_IMAGES.find((a)=>a.key === key) ?? ROADSTER_IMAGES[0];
+| export const HERO_IMAGE = getAsset("hero");
+> export const getAsset = (key)=>ROADSTER_IMAGES.find((a)=>a.key === key) ?? ROADSTER_IMAGES[0];
+| export const HERO_IMAGE = getAsset("hero");
+| 
+
+Import trace for requested module:
+./lib/assets.ts
+./components/sections/Hero.tsx
+⨯ ./lib/assets.ts
+Module parse failed: Identifier 'getAsset' has already been declared (136:13)
+| export const getAsset = (key)=>ROADSTER_IMAGES.find((a)=>a.key === key) ?? ROADSTER_IMAGES[0];
+| export const HERO_IMAGE = getAsset("hero");
+> export const getAsset = (key)=>ROADSTER_IMAGES.find((a)=>a.key === key) ?? ROADSTER_IMAGES[0];
+| export const HERO_IMAGE = getAsset("hero");
+| 
+
+Import trace for requested module:
+./lib/assets.ts
+./components/sections/Hero.tsx
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename 'C:\Users\ugo.dev pc\Desktop\tesla-roadster-app\.next\dev\cache\webpack\server-development\3.pack.gz_' -> 'C:\Users\ugo.dev pc\Desktop\tesla-roadster-app\.next\dev\cache\webpack\server-development\3.pack.gz'
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename 'C:\Users\ugo.dev pc\Desktop\tesla-roadster-app\.next\dev\cache\webpack\client-development\0.pack.gz_' -> 'C:\Users\ugo.dev pc\Desktop\tesla-roadster-app\.next\dev\cache\webpack\client-development\0.pack.gz'
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: invalid block type
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: invalid block type

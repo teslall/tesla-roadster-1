@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 150" role="img" aria-labelledby="title">
+  <title id="title">Roadster</title>
+  <defs>
+    <linearGradient id="roadster-metal" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#f8f6f1"/>
+      <stop offset=".48" stop-color="#d8caa7"/>
+      <stop offset=".72" stop-color="#f2eee4"/>
+      <stop offset="1" stop-color="#b5ac9b"/>
+    </linearGradient>
+  </defs>
+  <text
+    x="50%"
+    y="106"
+    fill="url(#roadster-metal)"
+    font-family="Arial Narrow, Arial, Helvetica, sans-serif"
+    font-size="86"
+    font-style="italic"
+    font-weight="400"
+    letter-spacing="9"
+    text-anchor="middle"
+    textLength="690"
+    lengthAdjust="spacingAndGlyphs"
+  >ROADSTER</text>
+</svg>

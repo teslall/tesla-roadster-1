@@ -1,0 +1,127 @@
+{
+  "project": "tesla-roadster-app",
+  "description": "Image-source manifest for real Tesla Roadster assets used in this independent portfolio recreation.",
+  "note": "This is an independent portfolio recreation, not affiliated with Tesla, Inc. All images remain the property of their respective rights holders. Images are used here solely for portfolio/demonstration purposes. Image rights still matter; do not redistribute or use commercially without permission.",
+  "source": "CarBuzz gallery (Tesla-credited photos from the official Oct 15, 2026 Roadster reveal event at SpaceX McGregor, Texas): https://carbuzz.com/2028-tesla-roadster-interior-exterior-gallery/",
+  "officialTeslaPage": "https://www.tesla.com/roadster (direct web fetch returned HTTP 403; page was accessible through the browser during research on 2026-12-08)",
+  "images": [
+    {
+      "filename": "roadster-hero.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/new-tesla-roadster-01.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited exterior hero shot from the official Roadster reveal",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster exterior (main hero)",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-exterior-front.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-exterior-2.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited overhead rear exterior view",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster overhead rear exterior",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-exterior-side.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-exterior-5.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited side profile exterior view",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster side exterior",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-exterior-rear.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-exterior-20.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited rear exterior view with thrusters in action",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster rear exterior",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-aero.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-exterior-12.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited aerodynamic/wing detail",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster active aero wing",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-wheels.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-exterior-details-1.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited wheel detail shot",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster wheel",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-interior.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-interior-1.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited main interior/cabin view",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster interior (Ultrawhite cabin, yoke, center screen)",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-cockpit.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-interior-2.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited cockpit/yoke detail",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster cockpit (yoke steering, forward displays)",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-seats.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-interior-6.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited seat detail",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster seats (microsuede bolsters)",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-glass-roof.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-exterior-10.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited glass roof/T-top detail",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster glass roof",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-thrusters.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-kickflip-and-hover-1.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited thrusters/hover action shot",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster thrusters in flight",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-performance.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-mechanical-details-1-1.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited mechanical/fan system detail",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster multi-mode fan/suction system",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    },
+    {
+      "filename": "roadster-hover.jpg",
+      "sourceUrl": "https://static0.carbuzzimages.com/wordpress/wp-content/uploads/2026/10/2028-tesla-roadster-kickflip-and-hover-2.jpg",
+      "sourceDescription": "CarBuzz gallery — Tesla-credited hover/flight action shot",
+      "verificationStatus": "verified",
+      "depicts": "2028 Tesla Roadster airborne maneuver",
+      "usageNotes": "Tesla-owned image reproduced by CarBuzz with 'Tesla' photo credit. Portfolio recreation use only."
+    }
+  ],
+  "brandMarks": [
+    {
+      "key": "logo",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tesla_Motors.svg",
+      "sourceDescription": "Tesla Motors.svg logo from Wikimedia Commons; local file uses the original TESLA wordmark paths, cropped to the horizontal wordmark.",
+      "verificationStatus": "sourced",
+      "local": "/images/tesla-wordmark.svg"
+    },
+    {
+      "key": "roadsterWordmark",
+      "note": "Locally styled approximation of the ROADSTER lettering visible in the official browser reference; not an official Tesla wordmark asset.",
+      "local": "/images/roadster-wordmark.svg"
+    }
+  ]
+}

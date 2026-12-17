@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" fill="none">
+  <rect width="1200" height="675" fill="#0a0a0a"/>
+  <!-- Roadster-style low wedge silhouette (dev placeholder, not a real car photo) -->
+  <path d="M120 540 L120 470 L260 380 L460 300 L700 280 L940 300 L1080 420 L1080 540 Z" fill="#e8e8e8"/>
+  <!-- full-width rear light accent -->
+  <path d="M1080 420 L1080 460 L1120 480 L1160 470 L1180 450 L1180 420" fill="#c40002" opacity=".9"/>
+  <path d="M120 470 L160 450 L200 440 L240 430 L260 430" fill="#c40002" opacity=".6"/>
+  <!-- cockpit wedge -->
+  <path d="M340 360 L520 300 L620 290 L660 320 L500 380 Z" fill="#1a1a1a"/>
+  <!-- wheels -->
+  <circle cx="200" cy="535" r="34" fill="#111111" stroke="#333333" stroke-width="3"/>
+  <circle cx="880" cy="535" r="34" fill="#111111" stroke="#333333" stroke-width="3"/>
+  <!-- label -->
+  <text x="600" y="620" font-family="Arial,Helvetica,sans-serif" font-size="14" fill="#888888" text-anchor="middle" letter-spacing="2">ROADSTER PLACEHOLDER — UNVERIFIED</text>
+  <text x="600" y="640" font-family="Arial,Helvetica,sans-serif" font-size="11" fill="#555555" text-anchor="middle">Dev placeholder only — not an official Roadster image</text>
+</svg>
