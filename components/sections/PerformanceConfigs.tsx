@@ -54,24 +54,26 @@ export function PerformanceConfigs() {
                   <div className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-white/70" />
                     <span className="text-[10px] font-medium text-white/[.8] uppercase tracking-widest">
-                      {config.subtitle}
+                      {config.availability}
                     </span>
                   </div>
                 </div>
               </div>
               <div className="p-6 pt-4">
                 <h3 className="mb-2 text-2xl font-medium text-white tracking-tight">
-                  {config.title}
+                  {config.name}
                 </h3>
                 <p className="text-base text-white/[.6] leading-relaxed">
-                  {config.body}
+                  {config.description}
                 </p>
                 <button
                   type="button"
                   className="mt-6 border-b border-white/45 pb-1 text-xs font-medium uppercase tracking-[.13em] text-white/80 transition-colors hover:border-white hover:text-white"
                   onClick={() => openReservation(config.key)}
                 >
-                  Select configuration
+                  {config.key === "rocket"
+                    ? "Request invitation"
+                    : "Reserve configuration"}
                 </button>
               </div>
             </motion.div>

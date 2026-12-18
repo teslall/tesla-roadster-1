@@ -92,41 +92,84 @@ export const GRAVITY_DEFYING = {
     "Advanced cold-gas thrusters use all-electric actuators to offer precise thrust, completing micro adjustments within a fraction of a second. This helps stabilize the vehicle in flight. 1",
 };
 
-/** Performance configurations (from Tesla's Roadster page). */
+export type ReservationSchedule = {
+  total: number;
+  initial: number;
+  remaining: number;
+  deadlineDays: number;
+  refundability: string;
+};
+
+export const PAYMENT_ASSET = "USDT";
+export const PAYMENT_NETWORK = "Solana";
+
+/** Vehicle options and reservation schedules used by the reservation experience. */
 export type RoadsterConfig = {
-  key: string;
-  title: string;
-  subtitle: string;
-  body: string;
+  key: "performance" | "thrust" | "rocket";
+  name: string;
+  availability: string;
+  description: string;
+  features: readonly string[];
   image: string;
   alt: string;
+  reservation?: ReservationSchedule;
 };
 
 export const ROADSTER_CONFIGS: RoadsterConfig[] = [
   {
     key: "performance",
-    title: "By Reservation",
-    subtitle: "Reservation",
-    body:
-      "Seating for two. Features active aerodynamics and a multi-mode suction system that maximizes downforce for next-level performance on and off the track.",
+    name: "Performance",
+    availability: "BY RESERVATION",
+    description:
+      "Road ready with seating for two. Features active aerodynamics and a multi-mode suction system that maximizes downforce for high-performance driving.",
+    features: [
+      "Seating for two",
+      "Active aerodynamics",
+      "Multi-mode suction system",
+    ],
     image: "/images/roadster/roadster-exterior-front.jpg",
     alt: "Tesla Roadster Performance configuration",
+    reservation: {
+      total: 50000,
+      initial: 5000,
+      remaining: 45000,
+      deadlineDays: 10,
+      refundability: "The reservation payment is fully refundable.",
+    },
   },
   {
     key: "thrust",
-    title: "Thrust",
-    subtitle: "Limited release",
-    body:
-      "Seating for two. Features a multi-mode suction system paired with cold-gas thrusters in the rear of the vehicle that propel Roadster from 0-60 in under 1 second.",
+    name: "Thrust",
+    availability: "LIMITED RELEASE",
+    description:
+      "Race ready with seating for two. Includes Performance features and acceleration thrusters.",
+    features: [
+      "Seating for two",
+      "Performance features",
+      "Acceleration thrusters",
+    ],
     image: "/images/roadster/roadster-exterior-side.jpg",
     alt: "Tesla Roadster Thrust configuration",
+    reservation: {
+      total: 250000,
+      initial: 5000,
+      remaining: 245000,
+      deadlineDays: 10,
+      refundability: "The reservation payment is fully refundable.",
+    },
   },
   {
     key: "rocket",
-    title: "Rocket",
-    subtitle: "Invite only",
-    body:
-      "Seating for one. Features a multi-mode suction system paired with cold-gas thrusters positioned around the perimeter of the vehicle that support forward and upward acceleration as well as lateral rotational movement. So yes, it can fly. 1 Note: Not approved for public road use.",
+    name: "Rocket",
+    availability: "INVITE ONLY",
+    description:
+      "Air ready with seating for one. Includes Performance and Thrust features plus a full flight system.",
+    features: [
+      "Seating for one",
+      "Performance features",
+      "Thrust features",
+      "Full flight system",
+    ],
     image: "/images/roadster/roadster-hover.jpg",
     alt: "Tesla Roadster Rocket configuration",
   },
@@ -138,7 +181,7 @@ export const FOOTNOTE_1 =
 
 /** Disclosure note shown under configurations. */
 export const CONFIG_DISCLOSURE =
-  "Tesla's public Roadster page does not display pricing. Availability and prices are not verified here; this preview does not accept reservations or payments.";
+  "Reservation and invitation requests are frontend previews only. No payment is accepted or verified.";
 
 /** See For Yourself section content. */
 export const SEE_FOR_YOURSELF = {
