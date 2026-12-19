@@ -5,6 +5,7 @@ import {
 
 export type ReservationStatus =
   | "awaiting_initial_payment"
+  | "payment_submitted_awaiting_verification"
   | "initial_payment_received"
   | "awaiting_remaining_balance"
   | "fully_paid"
@@ -20,10 +21,14 @@ export type ReservationRecord = {
   initialPaymentReceived: boolean;
   remainingPaymentReceived: boolean;
   reservationConfirmed: boolean;
+  submittedTransactionSignature: string | null;
+  paymentSubmittedAt: string | null;
 };
 
 export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
   awaiting_initial_payment: "Awaiting initial payment",
+  payment_submitted_awaiting_verification:
+    "Payment submitted — awaiting verification",
   initial_payment_received: "Initial payment received",
   awaiting_remaining_balance: "Awaiting remaining balance",
   fully_paid: "Fully paid",
@@ -64,6 +69,8 @@ export function createReservationRecord(
     initialPaymentReceived: false,
     remainingPaymentReceived: false,
     reservationConfirmed: false,
+    submittedTransactionSignature: null,
+    paymentSubmittedAt: null,
   };
 }
 

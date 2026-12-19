@@ -102,6 +102,12 @@ export type ReservationSchedule = {
 
 export const PAYMENT_ASSET = "USDT";
 export const PAYMENT_NETWORK = "Solana";
+export const PAYMENT_WALLET =
+  "2VFQR7tdTt1vqf6jPdP5CVwrndJdiTvajiqrVLq6X18G";
+export const USDT_MINT =
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
+export const PAYMENT_NETWORK_WARNING =
+  "Important: Send USDT using the Solana network only. Sending funds through another network or sending an unsupported token may result in your payment not being recognized.";
 
 /** Vehicle options and reservation schedules used by the reservation experience. */
 export type RoadsterConfig = {

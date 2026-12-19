@@ -5,7 +5,10 @@ import { useState, type FormEvent } from "react";
 import {
   PAYMENT_ASSET,
   PAYMENT_NETWORK,
+  PAYMENT_NETWORK_WARNING,
+  PAYMENT_WALLET,
   ROADSTER_CONFIGS,
+  USDT_MINT,
   type RoadsterConfig,
 } from "@/lib/content";
 import {
@@ -54,6 +57,11 @@ export function ReservationFlow({
   const [invitationRequested, setInvitationRequested] = useState(false);
   const [reservationRecord, setReservationRecord] =
     useState<ReservationRecord | null>(null);
+  const [transactionSignature, setTransactionSignature] = useState("");
+  const [transactionError, setTransactionError] = useState("");
+  const [copyStatus, setCopyStatus] = useState<
+    "idle" | "copied" | "error"
+  >("idle");
 
   const selectedConfig = ROADSTER_CONFIGS.find(
     (configuration) => configuration.key === selectedKey,
@@ -80,6 +88,43 @@ export function ReservationFlow({
   const handleInvitationRequest = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setInvitationRequested(true);
+  };
+
+  const handleCopyWallet = async () => {
+    try {
+      await navigator.clipboard.writeText(PAYMENT_WALLET);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("error");
+    }
+  };
+
+  const handleTransactionSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const signature = transactionSignature.trim();
+    const isBase58Signature =
+      signature.length >= 87 &&
+      signature.length <= 88 &&
+      /^[1-9A-HJ-NP-Za-km-z]+$/.test(signature);
+
+    if (!isBase58Signature) {
+      setTransactionError(
+        "Enter a valid Solana transaction signature.",
+      );
+      return;
+    }
+
+    setTransactionError("");
+    setReservationRecord((record) =>
+      record
+        ? {
+            ...record,
+            status: "payment_submitted_awaiting_verification",
+            submittedTransactionSignature: signature,
+            paymentSubmittedAt: new Date().toISOString(),
+          }
+        : record,
+    );
   };
 
   return (
@@ -379,7 +424,7 @@ export function ReservationFlow({
                 <p className="text-xs uppercase tracking-[.14em] text-white/45">
                   Current status
                 </p>
-                <p className="mt-2 text-lg">
+                <p aria-live="polite" className="mt-2 text-lg">
                   {RESERVATION_STATUS_LABELS[reservationRecord.status]}
                 </p>
               </div>
@@ -390,13 +435,11 @@ export function ReservationFlow({
                 {PAYMENT_ASSET} payment
               </p>
               <h3 className="mt-3 text-xl font-light">
-                Payment setup pending
+                Send USDT on Solana
               </h3>
               <p className="mt-3 text-sm leading-6 text-white/65">
-                {PAYMENT_ASSET} payment instructions for the{" "}
-                {PAYMENT_NETWORK} network will be added in a later phase. No
-                wallet address, transaction hash, or payment verification is
-                available here.
+                Send the required {PAYMENT_ASSET} to the receiving wallet below
+                using the {PAYMENT_NETWORK} network.
               </p>
               <div className="mt-6 border-t border-white/[.12] pt-5">
                 <p className="text-xs uppercase tracking-[.14em] text-white/45">
@@ -406,10 +449,84 @@ export function ReservationFlow({
                   {formatUsdt(schedule.initial)}
                 </p>
                 <p className="mt-2 text-xs leading-5 text-white/45">
-                  No payment has been received or verified.
+                  Initial payment due today
                 </p>
               </div>
+              <dl className="mt-5 border-t border-white/[.12] pt-5">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-sm text-white/60">
+                    Remaining balance
+                  </dt>
+                  <dd className="text-lg text-white">
+                    {formatUsdt(schedule.remaining)}
+                  </dd>
+                </div>
+                <div className="mt-4 flex items-baseline justify-between gap-4">
+                  <dt className="text-sm text-white/60">
+                    Total reservation
+                  </dt>
+                  <dd className="text-lg text-white">
+                    {formatUsdt(schedule.total)}
+                  </dd>
+                </div>
+              </dl>
             </div>
+          </div>
+
+          <div className="mt-7 border-y border-white/[.14] py-6">
+            <dl className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs uppercase tracking-[.14em] text-white/45">
+                  Asset
+                </dt>
+                <dd className="mt-2 text-lg">{PAYMENT_ASSET}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-[.14em] text-white/45">
+                  Network
+                </dt>
+                <dd className="mt-2 text-lg">{PAYMENT_NETWORK}</dd>
+              </div>
+            </dl>
+            <div className="mt-6">
+              <p className="text-xs uppercase tracking-[.14em] text-white/45">
+                Receiving wallet
+              </p>
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <code className="min-w-0 flex-1 break-all text-sm leading-6 text-white">
+                  {PAYMENT_WALLET}
+                </code>
+                <button
+                  type="button"
+                  className="cta-button shrink-0"
+                  onClick={handleCopyWallet}
+                >
+                  {copyStatus === "copied"
+                    ? "Wallet copied"
+                    : "Copy wallet address"}
+                </button>
+              </div>
+              {copyStatus === "error" && (
+                <p role="alert" className="mt-3 text-xs text-white/65">
+                  Copy failed. Select the wallet address and copy it manually.
+                </p>
+              )}
+            </div>
+            <div className="mt-6 border-t border-white/[.12] pt-5">
+              <p className="text-xs uppercase tracking-[.14em] text-white/45">
+                USDT token mint
+              </p>
+              <code className="mt-2 block break-all text-sm leading-6 text-white/75">
+                {USDT_MINT}
+              </code>
+            </div>
+          </div>
+
+          <div
+            role="alert"
+            className="mt-7 border-l-2 border-white bg-white/[.05] px-5 py-4 text-sm leading-6 text-white/75"
+          >
+            {PAYMENT_NETWORK_WARNING}
           </div>
 
           <div className="mt-7 border-y border-white/[.14] py-5">
@@ -430,6 +547,51 @@ export function ReservationFlow({
               timestamp.
             </p>
           </div>
+
+          <form
+            className="mt-7"
+            onSubmit={handleTransactionSubmit}
+          >
+            <label
+              htmlFor="transaction-signature"
+              className="block text-xs font-medium uppercase tracking-[.14em] text-white/70"
+            >
+              Solana transaction signature
+            </label>
+            <input
+              id="transaction-signature"
+              name="transactionSignature"
+              type="text"
+              autoComplete="off"
+              required
+              value={transactionSignature}
+              onChange={(event) => {
+                setTransactionSignature(event.target.value);
+                setTransactionError("");
+              }}
+              aria-describedby="transaction-signature-help"
+              className="mt-2 min-h-12 w-full border border-white/[.2] bg-transparent px-4 text-sm text-white placeholder:text-white/35"
+              placeholder="Paste your transaction signature"
+            />
+            <p
+              id="transaction-signature-help"
+              className="mt-3 text-xs leading-5 text-white/45"
+            >
+              Submitting a transaction signature does not automatically confirm
+              payment. It will be reviewed for verification.
+            </p>
+            {transactionError && (
+              <p role="alert" className="mt-3 text-xs text-white/75">
+                {transactionError}
+              </p>
+            )}
+            <button
+              type="submit"
+              className="cta-button cta-button-primary mt-5"
+            >
+              Submit transaction for verification
+            </button>
+          </form>
 
           <p className="mt-6 text-sm leading-6 text-white/65">
             The reservation is not confirmed until the required full reservation
