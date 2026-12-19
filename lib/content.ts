@@ -15,7 +15,7 @@ export const HERO_CAPABILITIES = [
 
 /** Footer disclosure shown on the landing page. */
 export const UNOFFICIAL_NOTE =
-  "Independent portfolio recreation. Not affiliated with Tesla, Inc. No reservation or payment is accepted.";
+  "Independent Tesla Roadster experience. Not affiliated with Tesla, Inc.";
 
 /** Five-part editorial showcase copy (from Tesla's Roadster page). */
 export type EditorialItem = {
@@ -187,7 +187,7 @@ export const FOOTNOTE_1 =
 
 /** Disclosure note shown under configurations. */
 export const CONFIG_DISCLOSURE =
-  "Reservation and invitation requests are frontend previews only. No payment is accepted or verified.";
+  "Reservation and invitation inquiries are subject to availability. Payment verification is required before a reservation is confirmed.";
 
 /** See For Yourself section content. */
 export const SEE_FOR_YOURSELF = {
@@ -200,7 +200,7 @@ export const CLOSING_CTA = {
   kicker: "Roadster",
   headline: "Be among the first to drive it.",
   body:
-    "Explore the reservation preview. This independent recreation does not connect to Tesla's checkout or accept payment.",
+    "Reserve your preferred Roadster configuration and review the payment schedule and terms.",
   primaryLabel: "Reserve Now",
   secondaryLabel: "Get Updates",
 };

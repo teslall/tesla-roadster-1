@@ -14,10 +14,11 @@ export type ReservationStatus =
   | "reservation_cancelled";
 
 export type ReservationRecord = {
+  reservationId: string;
   optionKey: RoadsterConfig["key"];
   status: ReservationStatus;
   initialReservationTimestamp: string;
-  deadlineTimestamp: string;
+  deadlineTimestamp: string | null;
   initialPaymentReceived: boolean;
   remainingPaymentReceived: boolean;
   reservationConfirmed: boolean;
@@ -59,13 +60,12 @@ export function createReservationRecord(
   optionKey: RoadsterConfig["key"],
   initialReservationTimestamp = new Date().toISOString(),
 ): ReservationRecord {
-  const deadline = calculateReservationDeadline(initialReservationTimestamp);
-
   return {
+    reservationId: globalThis.crypto.randomUUID(),
     optionKey,
     status: "awaiting_initial_payment",
     initialReservationTimestamp,
-    deadlineTimestamp: deadline.toISOString(),
+    deadlineTimestamp: null,
     initialPaymentReceived: false,
     remainingPaymentReceived: false,
     reservationConfirmed: false,

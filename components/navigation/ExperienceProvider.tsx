@@ -41,11 +41,11 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
   const [selectedKey, setSelectedKey] = useState<RoadsterConfig["key"]>(
     ROADSTER_CONFIGS[0].key,
   );
-  const [updatesPreviewed, setUpdatesPreviewed] = useState(false);
+  const [updatesPrepared, setUpdatesPrepared] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const openUpdates = () => {
-    setUpdatesPreviewed(false);
+    setUpdatesPrepared(false);
     setPanel("updates");
   };
 
@@ -72,11 +72,11 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
     };
   }, [panel]);
 
-  const handleUpdatesPreviewSubmit = (
+  const handleUpdatesRequestSubmit = (
     event: FormEvent<HTMLFormElement>,
   ) => {
     event.preventDefault();
-    setUpdatesPreviewed(true);
+    setUpdatesPrepared(true);
   };
 
   return (
@@ -122,28 +122,29 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
                   >
                     Stay connected
                   </h2>
-                  {updatesPreviewed ? (
+                  {updatesPrepared ? (
                     <div
                       role="status"
                       className="mt-8 border border-white/[.15] bg-white/[.04] p-5 sm:p-6"
                     >
                       <p className="text-sm font-medium text-white">
-                        Preview complete
+                        Updates request ready
                       </p>
                       <p className="mt-2 text-sm leading-6 text-white/65">
-                        This demo did not send or store your information. A
-                        live Tesla updates service is not connected.
+                        Updates sign-up is currently unavailable. Your
+                        information was not sent or stored.
                       </p>
                     </div>
                   ) : (
                     <>
                       <p className="section-copy max-w-lg">
                         Get the latest Roadster news and product updates. This
-                        local preview does not submit or store form details.
+                        updates service is currently unavailable and does not
+                        submit or store form details.
                       </p>
                       <form
                         className="mt-8 space-y-5"
-                        onSubmit={handleUpdatesPreviewSubmit}
+                        onSubmit={handleUpdatesRequestSubmit}
                       >
                         <label className="block text-xs font-medium uppercase tracking-[.14em] text-white/70">
                           Email address
@@ -160,15 +161,14 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
                           type="submit"
                           className="cta-button cta-button-primary w-full sm:w-auto"
                         >
-                          Preview sign-up
+                          Request updates
                         </button>
                       </form>
                     </>
                   )}
                   <p className="mt-6 max-w-lg text-xs leading-5 text-white/40">
-                    No marketing consent is collected in this preview. Your
-                    entry remains in this page only and is cleared when you
-                    close it.
+                    No marketing consent is collected. Your entry remains on
+                    this page only and is cleared when you close it.
                   </p>
                 </div>
               ) : (

@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tesla Roadster | Independent Design Preview",
+  title: "Tesla Roadster | Reservation & Performance",
   description:
-    "An independent visual exploration of the Tesla Roadster. This site is not affiliated with Tesla and does not accept reservations or payments.",
+    "Explore the Tesla Roadster, review performance configurations, and begin a reservation. Independent experience; not affiliated with Tesla.",
 };
 
 export default function RootLayout({

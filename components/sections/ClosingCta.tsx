@@ -69,8 +69,8 @@ export function ClosingCta() {
           </button>
         </motion.div>
         <p className="mt-10 text-xs text-white/[.4] max-w-2xl mx-auto leading-relaxed">
-          Independent portfolio recreation. CTA is part of this demo only — it
-          does not connect to Tesla&rsquo;s actual reservation checkout.
+          Independent Tesla Roadster experience. Not affiliated with Tesla,
+          Inc.
         </p>
       </div>
     </section>

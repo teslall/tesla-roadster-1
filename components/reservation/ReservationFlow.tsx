@@ -39,7 +39,11 @@ function getStepIndex(step: ReservationStep) {
   return 3;
 }
 
-function formatDeadline(timestamp: string) {
+function formatDeadline(timestamp: string | null) {
+  if (!timestamp) {
+    return "Starts after initial payment is verified";
+  }
+
   return new Date(timestamp).toLocaleString("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -59,6 +63,8 @@ export function ReservationFlow({
     useState<ReservationRecord | null>(null);
   const [transactionSignature, setTransactionSignature] = useState("");
   const [transactionError, setTransactionError] = useState("");
+  const [submissionError, setSubmissionError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [copyStatus, setCopyStatus] = useState<
     "idle" | "copied" | "error"
   >("idle");
@@ -99,8 +105,12 @@ export function ReservationFlow({
     }
   };
 
-  const handleTransactionSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleTransactionSubmit = async (
+    event: FormEvent<HTMLFormElement>,
+  ) => {
     event.preventDefault();
+    if (!reservationRecord) return;
+
     const signature = transactionSignature.trim();
     const isBase58Signature =
       signature.length >= 87 &&
@@ -115,21 +125,123 @@ export function ReservationFlow({
     }
 
     setTransactionError("");
-    setReservationRecord((record) =>
-      record
-        ? {
-            ...record,
-            status: "payment_submitted_awaiting_verification",
-            submittedTransactionSignature: signature,
-            paymentSubmittedAt: new Date().toISOString(),
-          }
-        : record,
-    );
+    setSubmissionError("");
+    setIsSubmitting(true);
+
+    try {
+      const paymentStage =
+        reservationRecord.status === "awaiting_initial_payment" ||
+        (reservationRecord.status ===
+          "payment_submitted_awaiting_verification" &&
+          !reservationRecord.initialPaymentReceived)
+          ? "initial"
+          : "remaining";
+      const expectedAmount =
+        paymentStage === "initial"
+          ? schedule?.initial
+          : schedule?.remaining;
+
+      const response = await fetch(
+        "/api/reservations/payments/verify",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reservationId: reservationRecord.reservationId,
+            transactionSignature: signature,
+            expectedAmount,
+            paymentStage,
+          }),
+        },
+      );
+
+      const responseBody = (await response.json()) as {
+        error?: string;
+        status?: "payment_verified" | "payment_pending";
+        reservationStatus?: ReservationRecord["status"];
+        verifiedAmount?: number;
+        verifiedAt?: string;
+        deadlineTimestamp?: string;
+      };
+
+      if (!response.ok) {
+        setSubmissionError(
+          responseBody.error ??
+            "The transaction could not be submitted.",
+        );
+        return;
+      }
+
+      const verifiedReservationStatus =
+        responseBody.status === "payment_verified"
+          ? responseBody.reservationStatus
+          : undefined;
+
+      if (
+        responseBody.status !== "payment_pending" &&
+        !verifiedReservationStatus
+      ) {
+        setSubmissionError(
+          "The verification response was incomplete.",
+        );
+        return;
+      }
+
+      if (responseBody.status === "payment_pending") {
+        setReservationRecord((record) =>
+          record
+            ? {
+                ...record,
+                status: "payment_submitted_awaiting_verification",
+                submittedTransactionSignature: signature,
+                paymentSubmittedAt: new Date().toISOString(),
+              }
+            : record,
+        );
+        return;
+      }
+
+      if (!verifiedReservationStatus) {
+        setSubmissionError(
+          "The verification response was incomplete.",
+        );
+        return;
+      }
+
+      setReservationRecord((record) =>
+        record
+          ? {
+              ...record,
+              status: verifiedReservationStatus,
+              initialPaymentReceived:
+                paymentStage === "initial" ||
+                record.initialPaymentReceived,
+              remainingPaymentReceived:
+                paymentStage === "remaining" ||
+                record.remainingPaymentReceived,
+              submittedTransactionSignature: signature,
+              paymentSubmittedAt:
+                responseBody.verifiedAt ??
+                new Date().toISOString(),
+              deadlineTimestamp:
+                paymentStage === "initial"
+                  ? responseBody.deadlineTimestamp ?? null
+                  : record.deadlineTimestamp,
+            }
+          : record,
+      );
+    } catch {
+      setSubmissionError(
+        "The transaction could not be submitted. Check your connection and try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div>
-      <p className="section-eyebrow">Roadster reservation · Frontend preview</p>
+      <p className="section-eyebrow">Roadster reservation</p>
       <h2
         id="experience-panel-title"
         className="section-title mb-7 pr-10"
@@ -142,7 +254,7 @@ export function ReservationFlow({
               ? "Confirm reservation details"
               : step === "invitation"
                 ? "Request a Rocket invitation"
-                : "Payment stage"}
+                : "Payment instructions"}
       </h2>
 
       {step !== "invitation" && (
@@ -543,20 +655,23 @@ export function ReservationFlow({
               </span>
             </p>
             <p className="mt-2 text-xs leading-5 text-white/45">
-              This deadline is calculated from the actual initial reservation
-              timestamp.
+              The 10-day countdown starts only after the initial payment is
+              verified.
             </p>
           </div>
 
-          <form
-            className="mt-7"
-            onSubmit={handleTransactionSubmit}
-          >
+          {reservationRecord.status !== "fully_paid" && (
+            <form
+              className="mt-7"
+              onSubmit={handleTransactionSubmit}
+            >
             <label
               htmlFor="transaction-signature"
               className="block text-xs font-medium uppercase tracking-[.14em] text-white/70"
             >
-              Solana transaction signature
+              {reservationRecord.status === "awaiting_initial_payment"
+                ? "Initial payment transaction signature"
+                : "Remaining balance transaction signature"}
             </label>
             <input
               id="transaction-signature"
@@ -577,26 +692,43 @@ export function ReservationFlow({
               id="transaction-signature-help"
               className="mt-3 text-xs leading-5 text-white/45"
             >
-              Submitting a transaction signature does not automatically confirm
-              payment. It will be reviewed for verification.
+              The server verifies the transaction, USDT mint, receiving wallet,
+              amount, and finality before updating this reservation.
             </p>
             {transactionError && (
               <p role="alert" className="mt-3 text-xs text-white/75">
                 {transactionError}
               </p>
             )}
+            {submissionError && (
+              <p role="alert" className="mt-3 text-xs text-white/75">
+                {submissionError}
+              </p>
+            )}
             <button
               type="submit"
               className="cta-button cta-button-primary mt-5"
+              disabled={
+                isSubmitting ||
+                reservationRecord.status ===
+                  "payment_submitted_awaiting_verification"
+              }
             >
-              Submit transaction for verification
+              {isSubmitting
+                ? "Submitting..."
+                : reservationRecord.status ===
+                    "payment_submitted_awaiting_verification"
+                  ? "Transaction submitted"
+                  : reservationRecord.status === "awaiting_initial_payment"
+                    ? "Verify initial payment"
+                    : "Verify remaining balance"}
             </button>
-          </form>
+            </form>
+          )}
 
           <p className="mt-6 text-sm leading-6 text-white/65">
             The reservation is not confirmed until the required full reservation
-            payment has been received. This frontend preview does not verify
-            payments or mark a reservation as paid.
+            payment has been received and verified.
           </p>
 
           <div className="mt-8 flex justify-end">
@@ -625,11 +757,11 @@ export function ReservationFlow({
               className="mt-8 border border-white/[.15] bg-white/[.04] p-5 sm:p-6"
             >
               <p className="text-sm font-medium text-white">
-                Invitation request previewed
+                Invitation request ready
               </p>
               <p className="mt-2 text-sm leading-6 text-white/65">
-                Your request was recorded in this frontend preview only. No
-                invitation or payment has been submitted.
+                Your invitation request was not submitted. No invitation or
+                payment has been submitted.
               </p>
             </div>
           ) : (

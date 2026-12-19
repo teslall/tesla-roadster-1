@@ -82,8 +82,8 @@ export function PerformanceConfigs() {
 
         <p className="mt-10 text-xs text-white/[.4] text-center max-w-2xl mx-auto leading-relaxed">
           Seating and thruster availability vary by configuration and region.
-          Not approved for public road use where noted. Independent portfolio
-          recreation — placeholders only. No payments.
+          Not approved for public road use where noted. Reservation
+          configurations and availability are subject to the listed terms.
         </p>
       </div>
     </section>
