@@ -8,6 +8,7 @@ import { PerformanceConfigs } from "@/components/sections/PerformanceConfigs";
 import { SeeForYourself } from "@/components/sections/SeeForYourself";
 import { Disclosures } from "@/components/sections/Disclosures";
 import { ClosingCta } from "@/components/sections/ClosingCta";
+import { CustomerSupport } from "@/components/sections/CustomerSupport";
 import { Footer } from "@/components/sections/Footer";
 import { ExperienceProvider } from "@/components/navigation/ExperienceProvider";
 
@@ -25,6 +26,7 @@ export default function Page() {
         <SeeForYourself />
         <Disclosures />
         <ClosingCta />
+        <CustomerSupport />
         <Footer />
       </main>
     </ExperienceProvider>

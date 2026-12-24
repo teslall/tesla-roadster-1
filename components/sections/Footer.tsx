@@ -8,6 +8,7 @@ const footerLinks = [
   { label: "Design", href: "#editorial" },
   { label: "Performance", href: "#performance-configs" },
   { label: "Disclosures", href: "#disclosures" },
+  { label: "Support", href: "#support" },
 ];
 
 export function Footer() {

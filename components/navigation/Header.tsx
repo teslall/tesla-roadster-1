@@ -10,6 +10,7 @@ const sectionLinks = [
   { label: "Design", href: "#editorial" },
   { label: "Performance", href: "#performance-configs" },
   { label: "See for yourself", href: "#see-for-yourself" },
+  { label: "Support", href: "#support" },
 ];
 
 export function Header() {

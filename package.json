@@ -10,6 +10,7 @@
     "test": "tsx --test tests/payment.test.ts"
   },
   "dependencies": {
+    "@formspree/react": "^3.0.0",
     "@netlify/blobs": "^11.1.15",
     "framer-motion": "^14",
     "lucide-react": "^1",
