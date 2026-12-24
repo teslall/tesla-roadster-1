@@ -63,8 +63,25 @@ export function CustomerSupport() {
     await handleSubmit(event);
   };
 
-  const hasSubmissionError =
-    !state.succeeded && state.errors !== null && state.errors.getFormErrors().length > 0;
+  const formErrors =
+    !state.succeeded && state.errors !== null
+      ? state.errors.getFormErrors()
+      : [];
+  const hasSubmissionError = formErrors.length > 0;
+  const submissionErrorMessage = hasSubmissionError
+    ? formErrors
+        .map((error) => {
+          const message = error.message.trim();
+          if (/recaptcha|ajax/i.test(message)) {
+            return "Form submissions are currently blocked by Formspree's reCAPTCHA setting. Please disable reCAPTCHA in the form settings or contact support directly.";
+          }
+          if (/failed to fetch|networkerror|load failed/i.test(message)) {
+            return "Unable to reach the support form service. Please check your connection and try again.";
+          }
+          return message;
+        })
+        .join(" ")
+    : "";
 
   return (
     <section
@@ -272,8 +289,10 @@ export function CustomerSupport() {
                   role="alert"
                   className="border-l-2 border-white bg-white/[.05] px-4 py-3 text-xs leading-5 text-white/80"
                 >
-                  We could not send your message right now. Your details are still
-                  saved above — please check your connection and try again.
+                  {submissionErrorMessage}{" "}
+                  <span className="text-white/60">
+                    Your details are still saved above.
+                  </span>
                 </div>
               )}
 
