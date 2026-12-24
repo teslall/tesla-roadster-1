@@ -10,6 +10,7 @@
     "test": "tsx --test tests/payment.test.ts"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.15",
     "framer-motion": "^14",
     "lucide-react": "^1",
     "next": "^16.4.6",

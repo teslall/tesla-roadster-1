@@ -12,17 +12,20 @@ import {
   type RoadsterConfig,
 } from "@/lib/content";
 import {
-  createReservationRecord,
   formatUsdt,
   RESERVATION_STATUS_LABELS,
   type ReservationRecord,
 } from "@/lib/reservation";
+import type {
+  PublicReservationRecord,
+} from "@/lib/server/payment/types";
 
 type ReservationStep =
   | "configuration"
   | "summary"
   | "confirm"
   | "payment"
+  | "recover"
   | "invitation";
 
 type ReservationFlowProps = {
@@ -31,6 +34,41 @@ type ReservationFlowProps = {
 };
 
 const STEPS = ["Configuration", "Summary", "Confirm", "Payment"] as const;
+
+function mapReservationRecord(
+  record: PublicReservationRecord,
+): ReservationRecord {
+  return {
+    reservationId: record.reservationId,
+    optionKey: record.tier,
+    status: record.status,
+    paymentStage: record.paymentStage,
+    initialReservationTimestamp: record.createdAt,
+    deadlineTimestamp:
+      record.remainingPaymentDeadline,
+    initialPaymentReceived:
+      record.initialPaymentVerification !== null,
+    remainingPaymentReceived:
+      record.remainingPaymentVerification !== null,
+    reservationConfirmed:
+      record.status === "fully_paid",
+    submittedTransactionSignature:
+      record.remainingTransactionSignature ??
+      record.initialTransactionSignature,
+    paymentSubmittedAt:
+      record.remainingPaymentVerifiedAt ??
+      record.initialPaymentVerifiedAt,
+    amountPaid: record.amountPaid,
+    outstandingBalance: record.outstandingBalance,
+    initialPaymentVerifiedAt:
+      record.initialPaymentVerifiedAt,
+    remainingPaymentVerifiedAt:
+      record.remainingPaymentVerifiedAt,
+    finalPaymentCompletedAt:
+      record.finalPaymentCompletedAt,
+    notificationStatus: record.notificationStatus,
+  };
+}
 
 function getStepIndex(step: ReservationStep) {
   if (step === "configuration") return 0;
@@ -65,9 +103,29 @@ export function ReservationFlow({
   const [transactionError, setTransactionError] = useState("");
   const [submissionError, setSubmissionError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [verificationSuccess, setVerificationSuccess] =
+    useState(false);
+  const [verifiedAmount, setVerifiedAmount] = useState<number | null>(
+    null,
+  );
+  const [notificationStatus, setNotificationStatus] = useState<
+    "sent" | "failed" | null
+  >(null);
+  const [notificationError, setNotificationError] = useState("");
+  const [recoveryToken, setRecoveryToken] = useState("");
+  const [recoveryReference, setRecoveryReference] =
+    useState("");
+  const [recoveryTokenInput, setRecoveryTokenInput] =
+    useState("");
+  const [recoveryError, setRecoveryError] = useState("");
+  const [isRecovering, setIsRecovering] = useState(false);
+  const [isRetryingNotification, setIsRetryingNotification] =
+    useState(false);
   const [copyStatus, setCopyStatus] = useState<
     "idle" | "copied" | "error"
   >("idle");
+  const [recoveryCopyStatus, setRecoveryCopyStatus] =
+    useState<"idle" | "copied" | "error">("idle");
 
   const selectedConfig = ROADSTER_CONFIGS.find(
     (configuration) => configuration.key === selectedKey,
@@ -84,16 +142,149 @@ export function ReservationFlow({
     setStep("summary");
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (!agreementAccepted || !schedule) return;
 
-    setReservationRecord(createReservationRecord(selectedKey));
-    setStep("payment");
+    setSubmissionError("");
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/reservations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tier: selectedKey }),
+      });
+      const body = (await response.json()) as {
+        error?: string;
+        record?: PublicReservationRecord;
+        recoveryToken?: string;
+      };
+
+      if (
+        !response.ok ||
+        !body.record ||
+        !body.recoveryToken
+      ) {
+        setSubmissionError(
+          body.error ??
+            "The reservation could not be created.",
+        );
+        return;
+      }
+
+      setReservationRecord(
+        mapReservationRecord(body.record),
+      );
+      setRecoveryToken(body.recoveryToken);
+      setRecoveryReference(body.record.reservationId);
+      setStep("payment");
+    } catch {
+      setSubmissionError(
+        "The reservation could not be created. Check your connection and try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleInvitationRequest = (event: FormEvent<HTMLFormElement>) => {
+  const handleInvitationRequest = async (
+    event: FormEvent<HTMLFormElement>,
+  ) => {
     event.preventDefault();
-    setInvitationRequested(true);
+    setSubmissionError("");
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/reservations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tier: "rocket" }),
+      });
+      const body = (await response.json()) as {
+        error?: string;
+        record?: PublicReservationRecord;
+        recoveryToken?: string;
+      };
+
+      if (
+        !response.ok ||
+        !body.record ||
+        !body.recoveryToken
+      ) {
+        setSubmissionError(
+          body.error ??
+            "The invitation request could not be saved.",
+        );
+        return;
+      }
+
+      setReservationRecord(
+        mapReservationRecord(body.record),
+      );
+      setRecoveryToken(body.recoveryToken);
+      setRecoveryReference(body.record.reservationId);
+      setInvitationRequested(true);
+    } catch {
+      setSubmissionError(
+        "The invitation request could not be saved. Check your connection and try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRecover = async (
+    event: FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+    setRecoveryError("");
+    setIsRecovering(true);
+
+    try {
+      const response = await fetch(
+        "/api/reservations/recover",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reservationId: recoveryReference.trim(),
+            recoveryToken: recoveryTokenInput.trim(),
+          }),
+        },
+      );
+      const body = (await response.json()) as {
+        error?: string;
+        record?: PublicReservationRecord;
+      };
+
+      if (!response.ok || !body.record) {
+        setRecoveryError(
+          body.error ??
+            "The reservation credentials were not accepted.",
+        );
+        return;
+      }
+
+      setReservationRecord(
+        mapReservationRecord(body.record),
+      );
+      setSelectedKey(body.record.tier);
+      setRecoveryToken(recoveryTokenInput.trim());
+      setRecoveryReference(body.record.reservationId);
+
+      if (body.record.tier === "rocket") {
+        setInvitationRequested(true);
+        setStep("invitation");
+      } else {
+        setStep("payment");
+      }
+    } catch {
+      setRecoveryError(
+        "The reservation could not be recovered. Check your connection and try again.",
+      );
+    } finally {
+      setIsRecovering(false);
+    }
   };
 
   const handleCopyWallet = async () => {
@@ -102,6 +293,17 @@ export function ReservationFlow({
       setCopyStatus("copied");
     } catch {
       setCopyStatus("error");
+    }
+  };
+
+  const handleCopyRecovery = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        `Reservation reference: ${recoveryReference}\nRecovery token: ${recoveryToken}`,
+      );
+      setRecoveryCopyStatus("copied");
+    } catch {
+      setRecoveryCopyStatus("error");
     }
   };
 
@@ -126,21 +328,11 @@ export function ReservationFlow({
 
     setTransactionError("");
     setSubmissionError("");
+    setNotificationError("");
+    setVerificationSuccess(false);
     setIsSubmitting(true);
 
     try {
-      const paymentStage =
-        reservationRecord.status === "awaiting_initial_payment" ||
-        (reservationRecord.status ===
-          "payment_submitted_awaiting_verification" &&
-          !reservationRecord.initialPaymentReceived)
-          ? "initial"
-          : "remaining";
-      const expectedAmount =
-        paymentStage === "initial"
-          ? schedule?.initial
-          : schedule?.remaining;
-
       const response = await fetch(
         "/api/reservations/payments/verify",
         {
@@ -148,9 +340,8 @@ export function ReservationFlow({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             reservationId: reservationRecord.reservationId,
+            recoveryToken,
             transactionSignature: signature,
-            expectedAmount,
-            paymentStage,
           }),
         },
       );
@@ -162,6 +353,8 @@ export function ReservationFlow({
         verifiedAmount?: number;
         verifiedAt?: string;
         deadlineTimestamp?: string;
+        notificationStatus?: "sent" | "failed";
+        record?: PublicReservationRecord;
       };
 
       if (!response.ok) {
@@ -188,6 +381,9 @@ export function ReservationFlow({
       }
 
       if (responseBody.status === "payment_pending") {
+        setSubmissionError(
+          "Verification is pending. The transaction has not reached finality yet. Please retry safely after a short time.",
+        );
         setReservationRecord((record) =>
           record
             ? {
@@ -208,34 +404,81 @@ export function ReservationFlow({
         return;
       }
 
-      setReservationRecord((record) =>
-        record
-          ? {
-              ...record,
-              status: verifiedReservationStatus,
-              initialPaymentReceived:
-                paymentStage === "initial" ||
-                record.initialPaymentReceived,
-              remainingPaymentReceived:
-                paymentStage === "remaining" ||
-                record.remainingPaymentReceived,
-              submittedTransactionSignature: signature,
-              paymentSubmittedAt:
-                responseBody.verifiedAt ??
-                new Date().toISOString(),
-              deadlineTimestamp:
-                paymentStage === "initial"
-                  ? responseBody.deadlineTimestamp ?? null
-                  : record.deadlineTimestamp,
-            }
-          : record,
+      setVerificationSuccess(true);
+      setVerifiedAmount(responseBody.verifiedAmount ?? null);
+      setNotificationStatus(
+        responseBody.notificationStatus ?? "failed",
       );
+
+      if (responseBody.notificationStatus === "failed") {
+        setNotificationError(
+          "Payment verified, but the administrator notification could not be delivered.",
+        );
+      }
+
+      if (responseBody.record) {
+        setReservationRecord(
+          mapReservationRecord(responseBody.record),
+        );
+      } else {
+        setReservationRecord((record) =>
+          record
+            ? {
+                ...record,
+                status: verifiedReservationStatus,
+                submittedTransactionSignature: signature,
+                paymentSubmittedAt:
+                  responseBody.verifiedAt ??
+                  new Date().toISOString(),
+              }
+            : record,
+        );
+      }
     } catch {
       setSubmissionError(
         "The transaction could not be submitted. Check your connection and try again.",
       );
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleNotificationRetry = async () => {
+    if (!reservationRecord) return;
+
+    setNotificationError("");
+    setIsRetryingNotification(true);
+
+    try {
+      const response = await fetch(
+        "/api/reservations/payments/notify",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reservationId:
+              reservationRecord.reservationId,
+            recoveryToken,
+            transactionSignature:
+              reservationRecord.submittedTransactionSignature,
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        setNotificationError(
+          "The administrator notification could not be retried.",
+        );
+        return;
+      }
+
+      setNotificationStatus("sent");
+    } catch {
+      setNotificationError(
+        "The administrator notification could not be retried.",
+      );
+    } finally {
+      setIsRetryingNotification(false);
     }
   };
 
@@ -248,6 +491,8 @@ export function ReservationFlow({
       >
         {step === "configuration"
           ? "Choose your Roadster"
+          : step === "recover"
+            ? "Continue existing reservation"
           : step === "summary"
             ? "Reservation summary"
             : step === "confirm"
@@ -257,7 +502,7 @@ export function ReservationFlow({
                 : "Payment instructions"}
       </h2>
 
-      {step !== "invitation" && (
+      {step !== "invitation" && step !== "recover" && (
         <ol
           aria-label="Reservation steps"
           className="mb-8 grid grid-cols-4 border-y border-white/[.12] py-4 text-[.58rem] font-medium uppercase tracking-[.1em] text-white/45 sm:text-xs"
@@ -342,7 +587,76 @@ export function ReservationFlow({
                 : "Review reservation"}
             </button>
           </div>
+          <div className="mt-5 border-t border-white/[.12] pt-5 text-center">
+            <button
+              type="button"
+              className="cta-button"
+              onClick={() => setStep("recover")}
+            >
+              Continue an existing reservation
+            </button>
+          </div>
         </>
+      )}
+
+      {step === "recover" && (
+        <form
+          className="mt-8 max-w-xl space-y-5"
+          onSubmit={handleRecover}
+        >
+          <p className="text-sm leading-6 text-white/65">
+            Enter the reservation reference and recovery token shown when
+            you created the reservation.
+          </p>
+          <label className="block text-xs font-medium uppercase tracking-[.14em] text-white/70">
+            Reservation reference
+            <input
+              type="text"
+              required
+              value={recoveryReference}
+              onChange={(event) =>
+                setRecoveryReference(event.target.value)
+              }
+              className="mt-2 min-h-12 w-full border border-white/[.2] bg-transparent px-4 text-base normal-case tracking-normal text-white"
+            />
+          </label>
+          <label className="block text-xs font-medium uppercase tracking-[.14em] text-white/70">
+            Recovery token
+            <input
+              type="text"
+              required
+              value={recoveryTokenInput}
+              onChange={(event) =>
+                setRecoveryTokenInput(event.target.value)
+              }
+              autoComplete="off"
+              className="mt-2 min-h-12 w-full border border-white/[.2] bg-transparent px-4 text-base normal-case tracking-normal text-white"
+            />
+          </label>
+          {recoveryError && (
+            <p role="alert" className="text-xs text-white/75">
+              {recoveryError}
+            </p>
+          )}
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+            <button
+              type="button"
+              className="cta-button"
+              onClick={() => setStep("configuration")}
+            >
+              Back
+            </button>
+            <button
+              type="submit"
+              className="cta-button cta-button-primary"
+              disabled={isRecovering}
+            >
+              {isRecovering
+                ? "Recovering..."
+                : "Continue reservation"}
+            </button>
+          </div>
+        </form>
       )}
 
       {step === "summary" && selectedConfig && schedule && (
@@ -501,6 +815,12 @@ export function ReservationFlow({
             </label>
           </div>
 
+          {submissionError && (
+            <p role="alert" className="mt-5 text-xs text-white/75">
+              {submissionError}
+            </p>
+          )}
+
           <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
             <button
               type="button"
@@ -512,10 +832,12 @@ export function ReservationFlow({
             <button
               type="button"
               className="cta-button cta-button-primary"
-              disabled={!agreementAccepted}
+              disabled={!agreementAccepted || isSubmitting}
               onClick={handleConfirm}
             >
-              Confirm reservation details
+              {isSubmitting
+                ? "Creating reservation..."
+                : "Confirm reservation details"}
             </button>
           </div>
         </div>
@@ -555,22 +877,48 @@ export function ReservationFlow({
               </p>
               <div className="mt-6 border-t border-white/[.12] pt-5">
                 <p className="text-xs uppercase tracking-[.14em] text-white/45">
-                  Initial payment
+                  {!reservationRecord.initialPaymentReceived
+                    ? "Initial payment"
+                    : reservationRecord.remainingPaymentReceived
+                      ? "Reservation payment"
+                      : "Remaining payment"}
                 </p>
                 <p className="mt-2 text-2xl">
-                  {formatUsdt(schedule.initial)}
+                  {formatUsdt(
+                    !reservationRecord.initialPaymentReceived
+                      ? schedule.initial
+                      : reservationRecord.remainingPaymentReceived
+                        ? schedule.total
+                        : schedule.remaining,
+                  )}
                 </p>
                 <p className="mt-2 text-xs leading-5 text-white/45">
-                  Initial payment due today
+                  {!reservationRecord.initialPaymentReceived
+                    ? "Initial payment due today"
+                    : reservationRecord.remainingPaymentReceived
+                      ? "Full reservation payment received"
+                      : "Remaining payment due by the saved deadline"}
                 </p>
               </div>
               <dl className="mt-5 border-t border-white/[.12] pt-5">
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-sm text-white/60">
+                    Amount paid
+                  </dt>
+                  <dd className="text-lg text-white">
+                    {formatUsdt(
+                      reservationRecord.amountPaid,
+                    )}
+                  </dd>
+                </div>
+                <div className="mt-4 flex items-baseline justify-between gap-4">
+                  <dt className="text-sm text-white/60">
                     Remaining balance
                   </dt>
                   <dd className="text-lg text-white">
-                    {formatUsdt(schedule.remaining)}
+                    {formatUsdt(
+                      reservationRecord.outstandingBalance,
+                    )}
                   </dd>
                 </div>
                 <div className="mt-4 flex items-baseline justify-between gap-4">
@@ -645,7 +993,7 @@ export function ReservationFlow({
             <p className="text-sm text-white/60">
               Remaining balance:{" "}
               <span className="text-white">
-                {formatUsdt(schedule.remaining)}
+                {formatUsdt(reservationRecord.outstandingBalance)}
               </span>
             </p>
             <p className="mt-2 text-sm text-white/60">
@@ -660,6 +1008,48 @@ export function ReservationFlow({
             </p>
           </div>
 
+          {recoveryToken && (
+            <div className="mt-7 border border-white/[.18] bg-white/[.04] p-5">
+              <p className="text-sm font-medium text-white">
+                Save your reservation recovery information
+              </p>
+              <p className="mt-2 text-xs leading-5 text-white/55">
+                Keep both values. They are required to continue this
+                reservation from another browser or device.
+              </p>
+              <dl className="mt-4 space-y-3 text-sm">
+                <div>
+                  <dt className="text-white/45">
+                    Reservation reference
+                  </dt>
+                  <dd className="mt-1 break-all text-white">
+                    {recoveryReference}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-white/45">Recovery token</dt>
+                  <dd className="mt-1 break-all text-white">
+                    {recoveryToken}
+                  </dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                className="cta-button mt-4"
+                onClick={handleCopyRecovery}
+              >
+                {recoveryCopyStatus === "copied"
+                  ? "Recovery details copied"
+                  : "Copy recovery details"}
+              </button>
+              {recoveryCopyStatus === "error" && (
+                <p role="alert" className="mt-3 text-xs text-white/65">
+                  Copy failed. Copy both values manually.
+                </p>
+              )}
+            </div>
+          )}
+
           {reservationRecord.status !== "fully_paid" && (
             <form
               className="mt-7"
@@ -669,7 +1059,7 @@ export function ReservationFlow({
               htmlFor="transaction-signature"
               className="block text-xs font-medium uppercase tracking-[.14em] text-white/70"
             >
-              {reservationRecord.status === "awaiting_initial_payment"
+              {!reservationRecord.initialPaymentReceived
                 ? "Initial payment transaction signature"
                 : "Remaining balance transaction signature"}
             </label>
@@ -705,23 +1095,57 @@ export function ReservationFlow({
                 {submissionError}
               </p>
             )}
+            {verificationSuccess && (
+              <div
+                role="status"
+                className="mt-5 border border-white/[.18] bg-white/[.05] px-5 py-4"
+              >
+                <p className="text-sm font-medium text-white">
+                  Payment successfully verified. Your payment has been
+                  received.
+                </p>
+                {verifiedAmount !== null && (
+                  <p className="mt-2 text-sm text-white/65">
+                    Verified amount: {formatUsdt(verifiedAmount)}
+                  </p>
+                )}
+              </div>
+            )}
+            {notificationError && (
+              <div
+                role="alert"
+                className="mt-5 border border-white/[.18] px-5 py-4"
+              >
+                <p className="text-sm text-white/65">
+                  {notificationError}
+                </p>
+                {notificationStatus === "failed" && (
+                  <button
+                    type="button"
+                    className="cta-button mt-4"
+                    disabled={isRetryingNotification}
+                    onClick={handleNotificationRetry}
+                  >
+                    {isRetryingNotification
+                      ? "Retrying..."
+                      : "Retry administrator notification"}
+                  </button>
+                )}
+              </div>
+            )}
             <button
               type="submit"
               className="cta-button cta-button-primary mt-5"
               disabled={
-                isSubmitting ||
-                reservationRecord.status ===
-                  "payment_submitted_awaiting_verification"
+                isSubmitting
               }
             >
               {isSubmitting
-                ? "Submitting..."
+                ? "Verifying payment..."
                 : reservationRecord.status ===
                     "payment_submitted_awaiting_verification"
-                  ? "Transaction submitted"
-                  : reservationRecord.status === "awaiting_initial_payment"
-                    ? "Verify initial payment"
-                    : "Verify remaining balance"}
+                  ? "Retry verification"
+                  : "Verify Payment"}
             </button>
             </form>
           )}
@@ -760,9 +1184,31 @@ export function ReservationFlow({
                 Invitation request ready
               </p>
               <p className="mt-2 text-sm leading-6 text-white/65">
-                Your invitation request was not submitted. No invitation or
-                payment has been submitted.
+                Your invitation request has been saved. No payment is due
+                for this invite-only reservation.
               </p>
+              {reservationRecord && recoveryToken && (
+                <div className="mt-5 border-t border-white/[.12] pt-5">
+                  <p className="text-sm font-medium text-white">
+                    Save your invitation recovery information
+                  </p>
+                  <p className="mt-2 break-all text-sm text-white/65">
+                    Reference: {recoveryReference}
+                  </p>
+                  <p className="mt-2 break-all text-sm text-white/65">
+                    Recovery token: {recoveryToken}
+                  </p>
+                  <button
+                    type="button"
+                    className="cta-button mt-4"
+                    onClick={handleCopyRecovery}
+                  >
+                    {recoveryCopyStatus === "copied"
+                      ? "Recovery details copied"
+                      : "Copy recovery details"}
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <form
@@ -784,11 +1230,19 @@ export function ReservationFlow({
                 Rocket is invite-only. This request does not start a public
                 payment checkout.
               </p>
+              {submissionError && (
+                <p role="alert" className="text-xs text-white/75">
+                  {submissionError}
+                </p>
+              )}
               <button
                 type="submit"
                 className="cta-button cta-button-primary"
+                disabled={isSubmitting}
               >
-                Request invitation
+                {isSubmitting
+                  ? "Saving request..."
+                  : "Request invitation"}
               </button>
             </form>
           )}

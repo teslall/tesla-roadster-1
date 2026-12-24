@@ -29,25 +29,40 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deploy on Netlify
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Connect this repository to a Netlify project and use the Next.js build preset.
+Configure the server-only environment variables in the Netlify dashboard before
+deploying. Netlify must use the repository build command (`npm run build`) and
+the Next.js runtime support for server-side Route Handlers.
 
 ## Payment verification configuration
 
-The server-side endpoint is `POST /api/reservations/payments/verify`. It
-uses Helius's Solana Mainnet RPC endpoint and requires:
+The server-side endpoints are:
+
+- `POST /api/reservations` to create a persistent reservation
+- `POST /api/reservations/recover` to recover it with reference and token
+- `POST /api/reservations/payments/verify` to verify a transaction
+- `POST /api/reservations/payments/notify` to retry Telegram delivery
+
+Payment verification uses Helius's Solana Mainnet RPC endpoint and requires:
 
 - `HELIUS_API_KEY`: Your Helius project API key. Keep this server-only.
-- `PAYMENT_STORE_URL`: The HTTPS base URL for the durable payment-store API.
-- `PAYMENT_STORE_TOKEN`: The bearer credential for that API. Keep this
-  server-only.
+- `TELEGRAM_BOT_TOKEN`: Your Telegram bot token. Keep this server-only.
+- `TELEGRAM_CHAT_ID`: The Telegram chat that receives payment notices.
 
 Copy `.env.example` to `.env.local` for local development and enter the values
 yourself. `.env.local` and other secret-containing `.env*` files are ignored by
 Git. Never add `NEXT_PUBLIC_` to any of these variables.
+
+For Netlify, open the site in the Netlify dashboard, then use
+**Project configuration → Environment variables**. Add the three variables
+for the required deploy contexts and redeploy. Do not add credentials to
+`netlify.toml` or commit them to Git.
+
+For local Next.js development, use `npx netlify dev` so Netlify supplies the
+Blobs execution context. A plain `npm run dev` does not automatically provide
+Netlify Blobs credentials.
 
 The Helius provider:
 
@@ -55,23 +70,32 @@ The Helius provider:
 - Checks the Solana Mainnet genesis hash.
 - Requires `getSignatureStatuses` to report `finalized`.
 - Requires `getTransaction` to report a successful transaction.
-- Verifies the official USDT mint, receiving wallet ownership, and raw USDT
-  amount.
+- Verifies the official USDT mint, receiving wallet ownership, raw USDT
+  amount, and sender wallet.
 - Returns pending results without changing a reservation to paid.
 
-The payment-store API must implement these server-to-server endpoints:
+The server derives the expected amount from the reservation tier and payment
+stage. It does not accept a frontend-submitted expected amount.
 
-- `POST /api/payment-transactions/claim`
-- `POST /api/payment-transactions/verification`
+The application does not require `PAYMENT_STORE_URL` or
+`PAYMENT_STORE_TOKEN`. Those variables belonged to the removed HTTP payment-store
+integration. They are not used by the current verification flow.
 
-The claim endpoint receives the reservation ID, transaction signature,
-expected amount, and payment stage. It must atomically return
-`{"status":"claimed"}`, `{"status":"duplicate"}`, or
-`{"status":"conflict"}`. The verification endpoint receives the reservation ID,
-transaction signature, stage, and complete verification result. It must
-durably save the result and update the reservation status only for a verified
-payment.
+Persistent reservation and transaction records use Netlify Blobs. The store is
+site-wide, so records survive server restarts and new deployments. Conditional
+`onlyIfNew` writes atomically prevent duplicate transaction claims, and
+`onlyIfMatch` writes use ETags for compare-and-set reservation updates.
 
-For Vercel, add `HELIUS_API_KEY`, `PAYMENT_STORE_URL`, and
-`PAYMENT_STORE_TOKEN` to the project's Environment Variables settings for the
-appropriate environments. The API key is not exposed to browser code.
+The create endpoint returns a UUID reservation reference and a 256-bit
+recovery token. Only a SHA-256 hash of the recovery token is stored. Customers
+retain both values and use them through the recovery endpoint to continue from
+another browser or device. Knowing the reservation reference alone does not
+authorize access.
+
+Netlify Blobs is a platform primitive rather than a separate paid database.
+Netlify's Free plan includes Blob storage, while function compute and bandwidth
+consume Netlify credits. Check the project's current Netlify plan and usage
+before production launch.
+
+Telegram delivery is not durable transaction storage. A verified payment
+remains valid when Telegram delivery fails; the UI offers a notification retry.

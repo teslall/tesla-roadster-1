@@ -1,14 +1,17 @@
 import {
   DuplicatePaymentError,
   getPaymentVerificationService,
-  PaymentConflictError,
   PaymentConfigurationError,
   PaymentValidationError,
   PaymentVerificationError,
 } from "@/lib/server/payment/service";
 import {
-  PaymentRepositoryError,
-} from "@/lib/server/payment/repository";
+  ReservationAccessError,
+} from "@/lib/server/payment/reservation-service";
+import {
+  getClientIdentifier,
+  getPaymentRateLimiter,
+} from "@/lib/server/payment/rate-limit";
 import {
   PaymentProviderError,
 } from "@/lib/server/payment/verification-provider";
@@ -24,13 +27,21 @@ function isPaymentSubmissionInput(
   return (
     typeof input.reservationId === "string" &&
     typeof input.transactionSignature === "string" &&
-    typeof input.expectedAmount === "number" &&
-    (input.paymentStage === "initial" ||
-      input.paymentStage === "remaining")
+    typeof input.recoveryToken === "string"
   );
 }
 
 export async function POST(request: Request) {
+  const rateLimiter = getPaymentRateLimiter();
+  const clientIdentifier = getClientIdentifier(request);
+
+  if (!rateLimiter.consume(`verify:${clientIdentifier}`)) {
+    return Response.json(
+      { error: "Too many verification requests. Try again later." },
+      { status: 429 },
+    );
+  }
+
   const contentLength = Number(request.headers.get("content-length") ?? 0);
 
   if (contentLength > 4096) {
@@ -43,7 +54,16 @@ export async function POST(request: Request) {
   let body: unknown;
 
   try {
-    body = await request.json();
+    const rawBody = await request.text();
+
+    if (rawBody.length > 4096) {
+      return Response.json(
+        { error: "Payment submission payload is too large." },
+        { status: 413 },
+      );
+    }
+
+    body = JSON.parse(rawBody);
   } catch {
     return Response.json(
       { error: "A valid JSON request body is required." },
@@ -67,11 +87,14 @@ export async function POST(request: Request) {
       return Response.json({ error: error.message }, { status: 400 });
     }
 
-    if (error instanceof DuplicatePaymentError) {
-      return Response.json({ error: error.message }, { status: 409 });
+    if (error instanceof ReservationAccessError) {
+      return Response.json(
+        { error: "The reservation credentials are invalid." },
+        { status: 401 },
+      );
     }
 
-    if (error instanceof PaymentConflictError) {
+    if (error instanceof DuplicatePaymentError) {
       return Response.json({ error: error.message }, { status: 409 });
     }
 
@@ -97,13 +120,6 @@ export async function POST(request: Request) {
         return Response.json(
           { error: "Helius rate limit exceeded. Try again later." },
           { status: 429 },
-        );
-      }
-
-      if (error instanceof PaymentRepositoryError) {
-        return Response.json(
-          { error: "Payment storage is unavailable." },
-          { status: 502 },
         );
       }
 

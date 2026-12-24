@@ -6,7 +6,7 @@ import {
   SOLANA_USDT_MINT,
 } from "@/lib/server/payment/config";
 import type {
-  PaymentSubmissionInput,
+  PaymentVerificationRequest,
   PaymentVerificationResult,
 } from "@/lib/server/payment/types";
 
@@ -35,6 +35,8 @@ type TokenBalance = {
 };
 
 type TransactionResult = {
+  slot?: number;
+  blockTime?: number | null;
   transaction?: {
     signatures?: string[];
   };
@@ -60,7 +62,7 @@ export class PaymentProviderError extends Error {
 export interface PaymentVerificationProvider {
   readonly isConfigured: boolean;
   verify(
-    input: PaymentSubmissionInput,
+    input: PaymentVerificationRequest,
   ): Promise<PaymentVerificationResult>;
 }
 
@@ -86,7 +88,7 @@ export class HeliusPaymentVerificationProvider
   }
 
   async verify(
-    input: PaymentSubmissionInput,
+    input: PaymentVerificationRequest,
   ): Promise<PaymentVerificationResult> {
     if (!this.rpcUrl) {
       throw new PaymentProviderError(
@@ -215,7 +217,7 @@ export class HeliusPaymentVerificationProvider
     const expectedRawAmount =
       BigInt(input.expectedAmount) * BigInt(1_000_000);
 
-    if (usdtTransfer !== expectedRawAmount) {
+    if (usdtTransfer.receivedAmount !== expectedRawAmount) {
       return { status: "failed", reason: "incorrect_amount" };
     }
 
@@ -226,13 +228,29 @@ export class HeliusPaymentVerificationProvider
       network: "solana-mainnet",
       mint: SOLANA_USDT_MINT,
       receivingWallet: SOLANA_RECEIVING_WALLET,
+      senderWallet: usdtTransfer.senderWallet,
       transactionSignature: input.transactionSignature,
+      slot:
+        typeof transaction.slot === "number"
+          ? transaction.slot
+          : 0,
+      blockTime:
+        typeof transaction.blockTime === "number"
+          ? transaction.blockTime
+          : null,
     };
   }
 
   private getUsdtTransferAmount(
     meta: NonNullable<TransactionResult["meta"]>,
-  ): bigint | "unsupported" | "wrong_wallet" | "invalid" {
+  ):
+    | {
+        receivedAmount: bigint;
+        senderWallet: string;
+      }
+    | "unsupported"
+    | "wrong_wallet"
+    | "invalid" {
     if (!Array.isArray(meta.postTokenBalances)) {
       return "invalid";
     }
@@ -244,7 +262,8 @@ export class HeliusPaymentVerificationProvider
           balance &&
           typeof balance === "object" &&
           typeof balance.accountIndex === "number" &&
-          typeof balance.mint === "string",
+          typeof balance.mint === "string" &&
+          typeof balance.uiTokenAmount?.amount === "string",
       )
     ) {
       return "invalid";
@@ -273,7 +292,8 @@ export class HeliusPaymentVerificationProvider
           balance &&
           typeof balance === "object" &&
           typeof balance.accountIndex === "number" &&
-          typeof balance.mint === "string",
+          typeof balance.mint === "string" &&
+          typeof balance.uiTokenAmount?.amount === "string",
       )
     ) {
       return "invalid";
@@ -307,7 +327,44 @@ export class HeliusPaymentVerificationProvider
       }
     }
 
-    return receivedAmount;
+    const senderWallets = new Set<string>();
+
+    for (const preBalance of preTokenBalances) {
+      if (preBalance.mint !== SOLANA_USDT_MINT) continue;
+
+      const postBalance = postBalances.find(
+        (balance) =>
+          balance.accountIndex === preBalance.accountIndex,
+      );
+
+      const preAmount = this.parseRawAmount(
+        preBalance.uiTokenAmount.amount,
+      );
+      const postAmount = this.parseRawAmount(
+        postBalance?.uiTokenAmount.amount ?? "0",
+      );
+
+      if (preAmount === null || postAmount === null) {
+        return "invalid";
+      }
+
+      if (
+        preAmount > postAmount &&
+        typeof preBalance.owner === "string" &&
+        preBalance.owner.length > 0
+      ) {
+        senderWallets.add(preBalance.owner);
+      }
+    }
+
+    if (senderWallets.size !== 1) {
+      return "invalid";
+    }
+
+    return {
+      receivedAmount,
+      senderWallet: [...senderWallets][0],
+    };
   }
 
   private parseRawAmount(value: string) {

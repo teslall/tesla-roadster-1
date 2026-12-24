@@ -10,6 +10,7 @@ export type ReservationStatus =
   | "awaiting_remaining_balance"
   | "fully_paid"
   | "reservation_confirmed"
+  | "invitation_required"
   | "payment_overdue"
   | "reservation_cancelled";
 
@@ -17,6 +18,7 @@ export type ReservationRecord = {
   reservationId: string;
   optionKey: RoadsterConfig["key"];
   status: ReservationStatus;
+  paymentStage: "initial" | "remaining" | "complete" | "none";
   initialReservationTimestamp: string;
   deadlineTimestamp: string | null;
   initialPaymentReceived: boolean;
@@ -24,6 +26,15 @@ export type ReservationRecord = {
   reservationConfirmed: boolean;
   submittedTransactionSignature: string | null;
   paymentSubmittedAt: string | null;
+  amountPaid: number;
+  outstandingBalance: number;
+  initialPaymentVerifiedAt: string | null;
+  remainingPaymentVerifiedAt: string | null;
+  finalPaymentCompletedAt: string | null;
+  notificationStatus:
+    | "sent"
+    | "failed"
+    | "not_required";
 };
 
 export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
@@ -34,45 +45,10 @@ export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
   awaiting_remaining_balance: "Awaiting remaining balance",
   fully_paid: "Fully paid",
   reservation_confirmed: "Reservation confirmed",
+  invitation_required: "Invitation required",
   payment_overdue: "Payment overdue",
   reservation_cancelled: "Reservation cancelled",
 };
-
-export function calculateReservationDeadline(
-  initialTimestamp: string | Date,
-  deadlineDays = 10,
-) {
-  const initialDate =
-    initialTimestamp instanceof Date
-      ? initialTimestamp
-      : new Date(initialTimestamp);
-
-  if (Number.isNaN(initialDate.getTime())) {
-    throw new Error("A valid initial reservation timestamp is required.");
-  }
-
-  const deadline = new Date(initialDate);
-  deadline.setUTCDate(deadline.getUTCDate() + deadlineDays);
-  return deadline;
-}
-
-export function createReservationRecord(
-  optionKey: RoadsterConfig["key"],
-  initialReservationTimestamp = new Date().toISOString(),
-): ReservationRecord {
-  return {
-    reservationId: globalThis.crypto.randomUUID(),
-    optionKey,
-    status: "awaiting_initial_payment",
-    initialReservationTimestamp,
-    deadlineTimestamp: null,
-    initialPaymentReceived: false,
-    remainingPaymentReceived: false,
-    reservationConfirmed: false,
-    submittedTransactionSignature: null,
-    paymentSubmittedAt: null,
-  };
-}
 
 export function formatUsdt(amount: number) {
   const formattedAmount = new Intl.NumberFormat("en-US", {

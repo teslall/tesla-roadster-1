@@ -3,7 +3,10 @@ import {
   ROADSTER_CONFIGS,
   USDT_MINT,
 } from "@/lib/content";
-import type { PaymentStage } from "@/lib/server/payment/types";
+import type {
+  PaymentStage,
+  ReservationTier,
+} from "@/lib/server/payment/types";
 
 export const SOLANA_RECEIVING_WALLET = PAYMENT_WALLET;
 export const SOLANA_USDT_MINT = USDT_MINT;
@@ -14,44 +17,37 @@ export function getHeliusApiConfig() {
   return apiKey ? { apiKey } : null;
 }
 
-export function getPaymentStoreConfig() {
-  const url = process.env.PAYMENT_STORE_URL?.trim();
-  const token = process.env.PAYMENT_STORE_TOKEN?.trim();
+export function getTelegramConfig() {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
 
-  if (!url || !token) return null;
-
-  try {
-    const parsedUrl = new URL(url);
-    const isLocalHttp =
-      parsedUrl.protocol === "http:" &&
-      (parsedUrl.hostname === "localhost" ||
-        parsedUrl.hostname === "127.0.0.1");
-
-    if (parsedUrl.protocol !== "https:" && !isLocalHttp) {
-      return null;
-    }
-
-    return { url: parsedUrl.toString(), token };
-  } catch {
+  if (
+    !token ||
+    !chatId ||
+    !/^\d+:[A-Za-z0-9_-]+$/.test(token) ||
+    !/^[-]?\d+$/.test(chatId)
+  ) {
     return null;
   }
+
+  return { token, chatId };
 }
 
 export function getSolanaMainnetGenesisHash() {
   return "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 }
 
-export function isExpectedPaymentAmount(
+export function getExpectedPaymentAmount(
+  reservationTier: ReservationTier,
   paymentStage: PaymentStage,
-  expectedAmount: number,
 ) {
-  const validAmounts = ROADSTER_CONFIGS.flatMap((configuration) => {
-    if (!configuration.reservation) return [];
+  const configuration = ROADSTER_CONFIGS.find(
+    (item) => item.key === reservationTier,
+  );
 
-    return paymentStage === "initial"
-      ? [configuration.reservation.initial]
-      : [configuration.reservation.remaining];
-  });
+  if (!configuration?.reservation) return null;
 
-  return validAmounts.includes(expectedAmount);
+  return paymentStage === "initial"
+    ? configuration.reservation.initial
+    : configuration.reservation.remaining;
 }
